@@ -2,12 +2,15 @@
 import {
 	type ChatKind,
 	DEFAULT_SETTINGS,
+	DIFFICULTY_MULTIPLIER,
+	type Difficulty,
 	type DrawOp,
 	MAX_PLAYERS,
 	type Phase,
 	type RoomView,
 	type ServerMessage,
 	type Settings,
+	type WordChoice,
 	applyOpToList,
 	normalizeWord,
 } from "../shared/protocol";
@@ -32,6 +35,7 @@ export const TURN_END_MS = 5_000;
 export const RECONNECT_GRACE_MS = 60_000;
 const MAX_OPS = 20_000;
 const DRAWER_POINTS_PER_GUESS = 60;
+const LEVELS: Difficulty[] = ["easy", "medium", "hard"];
 
 interface Player {
 	id: string;
@@ -54,7 +58,8 @@ export class Room {
 	round = 0;
 	drawerId: string | null = null;
 	word: string | null = null;
-	choices: string[] = [];
+	level: Difficulty | null = null;
+	choices: WordChoice[] = [];
 	ops: DrawOp[] = [];
 
 	private order: string[] = [];
@@ -236,9 +241,10 @@ export class Room {
 			p.turnPoints = 0;
 		}
 		this.word = null;
+		this.level = null;
 		this.revealed.clear();
 		this.ops = [];
-		this.choices = this.pickWords(3);
+		this.choices = this.pickChoices();
 		this.setPhase("choosing", CHOOSE_MS);
 		this.phaseTimers.push(
 			this.clock.after(CHOOSE_MS, () =>
@@ -256,11 +262,12 @@ export class Room {
 
 	choose(playerId: string, index: number) {
 		if (this.phase !== "choosing" || playerId !== this.drawerId) return;
-		const word = this.choices[index];
-		if (!word) return;
+		const choice = this.choices[index];
+		if (!choice) return;
 		this.clearPhaseTimers();
-		this.word = word;
-		this.usedWords.add(normalizeWord(word));
+		this.word = choice.word;
+		this.level = choice.level;
+		this.usedWords.add(normalizeWord(choice.word));
 		const total = this.settings.drawTime * 1000;
 		this.setPhase("drawing", total);
 		this.phaseTimers.push(this.clock.after(total, () => this.endTurn()));
@@ -351,7 +358,9 @@ export class Room {
 	private correctGuess(player: Player) {
 		const total = this.settings.drawTime * 1000;
 		const left = Math.max(0, this.phaseEndsAt - this.clock.now());
-		const points = Math.round((100 + (400 * left) / total) / 5) * 5;
+		const mult = this.level ? DIFFICULTY_MULTIPLIER[this.level] : 1;
+		const roundTo5 = (n: number) => Math.round(n / 5) * 5;
+		const points = roundTo5((100 + (400 * left) / total) * mult);
 		player.guessed = true;
 		player.turnPoints = points;
 		player.score += points;
@@ -359,8 +368,9 @@ export class Room {
 			? this.players.get(this.drawerId)
 			: undefined;
 		if (drawer) {
-			drawer.turnPoints += DRAWER_POINTS_PER_GUESS;
-			drawer.score += DRAWER_POINTS_PER_GUESS;
+			const drawerPoints = roundTo5(DRAWER_POINTS_PER_GUESS * mult);
+			drawer.turnPoints += drawerPoints;
+			drawer.score += drawerPoints;
 		}
 		this.broadcast({
 			type: "chat",
@@ -428,29 +438,50 @@ export class Room {
 
 	// ---------- words ----------
 
-	private wordPool(): string[] {
-		const custom = this.settings.customWords;
-		if (this.settings.onlyCustom) return custom;
-		const list = WORD_LISTS[this.settings.wordList]?.words ?? [];
+	/** Every word that can come up, with its difficulty (host words have none). */
+	private wordPool(): WordChoice[] {
+		const custom: WordChoice[] = this.settings.customWords.map((word) => ({
+			word,
+			level: null,
+		}));
+		const list = WORD_LISTS[this.settings.wordList];
+		const builtIn: WordChoice[] =
+			this.settings.onlyCustom || !list
+				? []
+				: LEVELS.flatMap((level) =>
+						list.words[level].map((word) => ({ word, level })),
+					);
+		// A host word that's also a built-in word keeps the built-in difficulty.
 		const seen = new Set<string>();
-		return [...list, ...custom].filter((w) => {
-			const k = normalizeWord(w);
+		return [...builtIn, ...custom].filter((c) => {
+			const k = normalizeWord(c.word);
 			if (seen.has(k)) return false;
 			seen.add(k);
 			return true;
 		});
 	}
 
-	private pickWords(n: number): string[] {
+	/**
+	 * Three words to choose from: one easy, one medium and one hard. Host words
+	 * can fill any slot. Words already drawn this game are avoided while possible.
+	 */
+	private pickChoices(): WordChoice[] {
 		const pool = this.wordPool();
-		let fresh = pool.filter((w) => !this.usedWords.has(normalizeWord(w)));
-		if (fresh.length < n) fresh = pool;
-		const shuffled = [...fresh];
-		for (let i = shuffled.length - 1; i > 0; i--) {
-			const j = Math.floor(this.random() * (i + 1));
-			[shuffled[i], shuffled[j]] = [shuffled[j]!, shuffled[i]!];
+		const fresh = pool.filter(
+			(c) => !this.usedWords.has(normalizeWord(c.word)),
+		);
+		const source = fresh.length >= 3 ? fresh : pool;
+		const picked: WordChoice[] = [];
+		const take = (candidates: WordChoice[]) => {
+			const left = candidates.filter((c) => !picked.includes(c));
+			const choice = left[Math.floor(this.random() * left.length)];
+			if (choice) picked.push(choice);
+		};
+		for (const level of LEVELS) {
+			take(source.filter((c) => c.level === level || c.level === null));
 		}
-		return shuffled.slice(0, n);
+		while (picked.length < 3 && picked.length < source.length) take(source);
+		return picked;
 	}
 
 	private letterIndexes(): number[] {
@@ -515,6 +546,10 @@ export class Room {
 			drawerId: this.drawerId,
 			hint: this.hint(),
 			word: canSeeWord ? this.word : null,
+			level:
+				this.phase === "drawing" || this.phase === "turnEnd"
+					? this.level
+					: null,
 			remainingMs: timed
 				? Math.max(0, this.phaseEndsAt - this.clock.now())
 				: null,

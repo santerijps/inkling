@@ -2,6 +2,13 @@
 
 A mobile-first drawing and guessing game for friends. One player draws, everyone else races to guess. No sign-up: create a room, share the link, play.
 
+**Play:** https://santerijps.github.io/inkling/
+
+## Hosting
+
+- **Game server:** a Bun WebSocket server hosted on [Render](https://render.com) as a free Docker web service (see `Dockerfile` and `render.yaml`). Render redeploys it on every push to `main`. Free services sleep after 15 minutes without players, so the first game after a quiet spell can take up to a minute to connect.
+- **Website:** the static client is hosted on GitHub Pages, built and published by `.github/workflows/pages.yml` on every push to `main`. It connects to the Render server through the `SERVER_URL` repository variable.
+
 ## Develop
 
 ```powershell
@@ -24,6 +31,7 @@ The scripts are deliberately not called `check` or `format`: Bun would run a scr
 
 - `shared/protocol.ts`: message types and validation shared by client and server.
 - `server/game.ts`: one room's rules (turns, words, hints, scoring, reconnects). Tested in `server/game.test.ts`.
+- `server/words.ts`: the built-in word lists (about 360 words), each split into easy, medium and hard. Each turn the drawer picks from one word of each difficulty; medium words score ×1.25 and hard words ×1.5, for the guessers and the drawer.
 - `server/index.ts`: Bun HTTP + WebSocket server. Each socket belongs to one player in one room.
 - `client/`: plain TypeScript, HTML and CSS. `canvas.ts` draws and handles pointer and keyboard input; `net.ts` reconnects by itself.
 

@@ -44,6 +44,27 @@ export const BRUSH_SIZES = [
 
 export type Phase = "lobby" | "choosing" | "drawing" | "turnEnd" | "gameOver";
 
+export type Difficulty = "easy" | "medium" | "hard";
+
+/** Harder words are worth more, for both the drawer and the guessers. */
+export const DIFFICULTY_MULTIPLIER: Record<Difficulty, number> = {
+	easy: 1,
+	medium: 1.25,
+	hard: 1.5,
+};
+
+export const DIFFICULTY_LABEL: Record<Difficulty, string> = {
+	easy: "Easy",
+	medium: "Medium",
+	hard: "Hard",
+};
+
+/** A word the drawer can pick. Host-added words have no difficulty. */
+export interface WordChoice {
+	word: string;
+	level: Difficulty | null;
+}
+
 export interface Settings {
 	rounds: number;
 	drawTime: number;
@@ -88,6 +109,8 @@ export interface RoomView {
 	word: string | null;
 	/** Time left in the current phase, if it has a timer. */
 	remainingMs: number | null;
+	/** Difficulty of the word being drawn (not secret). */
+	level: Difficulty | null;
 }
 
 export type DrawOp =
@@ -122,7 +145,7 @@ export type ChatKind =
 export type ServerMessage =
 	| { type: "welcome"; roomId: string; playerId: string; token: string }
 	| { type: "state"; room: RoomView }
-	| { type: "choices"; words: string[] }
+	| { type: "choices"; words: WordChoice[] }
 	| { type: "canvas"; ops: DrawOp[] }
 	| { type: "draw"; op: DrawOp }
 	| { type: "chat"; kind: ChatKind; name?: string; text: string }

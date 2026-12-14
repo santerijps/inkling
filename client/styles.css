@@ -493,10 +493,12 @@ input[aria-invalid="true"] {
 }
 .game-top {
 	display: grid;
-	grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto;
+	/* The word gets whatever space is left, so it wraps instead of running under the timer. */
+	grid-template-columns: auto minmax(0, 1fr) auto auto;
 	align-items: center;
 	gap: 8px;
 	min-height: 48px;
+	flex-shrink: 0;
 }
 .brand-sm {
 	display: none;
@@ -504,6 +506,21 @@ input[aria-invalid="true"] {
 .round-label {
 	font-size: 13px;
 	font-weight: 600;
+	max-width: 4.5em;
+}
+@media (max-width: 359px) {
+	/* Too narrow to fit a long word between the round and the timer: give it its own row. */
+	.game-top {
+		grid-template-columns: 1fr auto auto;
+		row-gap: 2px;
+	}
+	.word-box {
+		grid-column: 1 / -1;
+		grid-row: 2;
+	}
+	.round-label {
+		max-width: none;
+	}
 }
 .word-box {
 	display: flex;
@@ -521,7 +538,8 @@ input[aria-invalid="true"] {
 	font-size: 22px;
 	letter-spacing: 0.06em;
 	line-height: 1.15;
-	overflow-wrap: anywhere;
+	/* Breaks only between words; fitWord() in main.ts shrinks words too long to fit. */
+	max-width: 100%;
 }
 .word.hint {
 	letter-spacing: 0.18em;
@@ -727,12 +745,18 @@ input[aria-invalid="true"] {
 	border-radius: 12px;
 	background: var(--surface);
 	border: 1px solid var(--line);
-	border-top: 4px solid var(--player);
+	/* Drawn inside the card so the scrolling list can't clip it. */
+	--stripe: inset 0 4px 0 var(--player);
+	box-shadow: var(--stripe);
+	padding-top: 9px;
 	font-size: 13px;
 	min-width: 0;
 }
 .game-players li.me {
-	outline: 2px solid var(--ink);
+	border-color: var(--ink);
+	box-shadow:
+		var(--stripe),
+		inset 0 0 0 1px var(--ink);
 }
 .game-players li.guessed {
 	background: var(--good-bg);
@@ -911,6 +935,31 @@ body.kbd-open .game {
 .choices .btn {
 	font-size: 18px;
 }
+.choice {
+	justify-content: space-between;
+	flex-wrap: wrap;
+	gap: 2px 12px;
+	padding-block: 8px;
+	text-align: left;
+}
+.choice-word {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+.level {
+	font-size: 13px;
+	font-weight: 600;
+	white-space: nowrap;
+}
+.level-easy {
+	color: var(--good);
+}
+.level-medium {
+	color: #8a5a00;
+}
+.level-hard {
+	color: var(--warn);
+}
 .choose-dialog .btn-link {
 	margin-top: 8px;
 	width: 100%;
@@ -957,6 +1006,9 @@ body.kbd-open .game {
 		grid-area: top;
 		grid-template-columns: 220px 1fr auto 1fr 300px;
 		gap: 20px;
+	}
+	.round-label {
+		max-width: none;
 	}
 	.brand-sm {
 		display: block;
@@ -1020,8 +1072,7 @@ body.kbd-open .game {
 		align-items: center;
 		gap: 10px;
 		padding: 10px 12px;
-		border-top-width: 1px;
-		border-top-color: var(--line);
+		--stripe: 0 0 transparent;
 		font-size: 15px;
 	}
 	.p-rank {

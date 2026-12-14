@@ -8,6 +8,7 @@ import {
 	TURN_END_MS,
 	editDistance,
 } from "./game";
+import { WORD_LISTS } from "./words";
 
 class FakeClock implements Clock {
 	t = 0;
@@ -126,6 +127,49 @@ describe("Room", () => {
 		expect(lastState(b.id)?.hint).toMatch(/^[_ -]+$/);
 	});
 
+	test("choices are one easy, one medium and one hard word from the list", () => {
+		const { a } = startTwoPlayerGame();
+		const msg = msgs(a.id).find((m) => m.type === "choices");
+		const words = msg?.type === "choices" ? msg.words : [];
+		expect(words.map((c) => c.level)).toEqual(["easy", "medium", "hard"]);
+		for (const c of words)
+			expect(WORD_LISTS.animals!.words[c.level!]).toContain(c.word);
+	});
+
+	test("hard words score more for the guesser and the drawer", () => {
+		const { a, b } = startTwoPlayerGame();
+		room.choose(a.id, 2);
+		expect(room.level).toBe("hard");
+		expect(lastState(b.id)?.level).toBe("hard");
+		clock.advance(30_000);
+		room.chat(b.id, room.word!);
+		expect(room.players.get(b.id)!.score).toBe(450); // 300 × 1.5
+		expect(room.players.get(a.id)!.score).toBe(90); // 60 × 1.5
+	});
+
+	test("host-only words fill all three slots without a difficulty", () => {
+		const a = room.addPlayer("Sam", 0)!;
+		room.addPlayer("Noa", 1);
+		room.updateSettings(a.id, {
+			rounds: 1,
+			drawTime: 60,
+			wordList: "animals",
+			customWords: ["alpha", "beta", "gamma"],
+			onlyCustom: true,
+		});
+		room.start(a.id);
+		const msg = msgs(a.id).find((m) => m.type === "choices");
+		const words = msg?.type === "choices" ? msg.words : [];
+		expect(words.map((c) => c.word).sort()).toEqual([
+			"alpha",
+			"beta",
+			"gamma",
+		]);
+		expect(words.every((c) => c.level === null)).toBe(true);
+		room.choose(a.id, 0);
+		expect(lastState(a.id)?.level).toBeNull();
+	});
+
 	test("auto-picks a word when the drawer doesn't choose", () => {
 		startTwoPlayerGame();
 		clock.advance(CHOOSE_MS);
@@ -234,6 +278,18 @@ describe("Room", () => {
 		clock.advance(45_000);
 		expect(hidden()).toBe(before - 2);
 	});
+});
+
+test("word lists: every tier is well stocked and no word appears twice", () => {
+	const all = WORD_LISTS.mix!.words;
+	for (const tier of [all.easy, all.medium, all.hard])
+		expect(tier.length).toBeGreaterThanOrEqual(90);
+	const flat = [...all.easy, ...all.medium, ...all.hard].map((w) =>
+		w.toLowerCase(),
+	);
+	const dupes = flat.filter((w, i) => flat.indexOf(w) !== i);
+	expect(dupes).toEqual([]);
+	for (const w of flat) expect(w).toMatch(/^[a-z]+( [a-z]+)?$/);
 });
 
 test("editDistance", () => {

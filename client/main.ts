@@ -1,6 +1,8 @@
 import {
 	AVATAR_COLORS,
 	BRUSH_SIZES,
+	DIFFICULTY_LABEL,
+	DIFFICULTY_MULTIPLIER,
 	DRAW_TIME_OPTIONS,
 	type DrawOp,
 	PALETTE,
@@ -8,6 +10,7 @@ import {
 	type RoomView,
 	type ServerMessage,
 	type Settings,
+	type WordChoice,
 	cleanRoomCode,
 	isRoomCode,
 	parseCustomWords,
@@ -107,7 +110,7 @@ let intent: { kind: "create" } | { kind: "join"; roomId: string } | null = null;
 let roomId: string | null = null;
 let me: Session | null = null;
 let view: RoomView | null = null;
-let choices: string[] = [];
+let choices: WordChoice[] = [];
 let phaseDeadline = 0;
 let currentScreen = "";
 let everConnected = false;
@@ -784,7 +787,26 @@ function renderWord(v: RoomView) {
 		caption.textContent = "";
 		title.textContent = "";
 	}
+	if (v.level && caption.textContent)
+		caption.textContent += ` · ${DIFFICULTY_LABEL[v.level]}`;
 	lastHint = v.hint;
+	fitWord();
+}
+
+/** Shrinks the header word until its longest word fits, so it never breaks mid-word. */
+function fitWord() {
+	const title = $("game-title");
+	title.style.fontSize = "";
+	title.style.overflowWrap = "";
+	if (!title.textContent) return;
+	const overflows = () => title.scrollWidth > title.clientWidth + 1;
+	let size = parseFloat(getComputedStyle(title).fontSize);
+	while (overflows() && size > 12) {
+		size -= 1;
+		title.style.fontSize = `${size}px`;
+	}
+	// A host's very long custom word may still not fit: let it wrap rather than spill.
+	if (overflows()) title.style.overflowWrap = "anywhere";
 }
 
 function renderOverlay(v: RoomView) {
@@ -926,17 +948,38 @@ function renderGame(v: RoomView) {
 	// Word choice dialog
 	if (v.phase === "choosing" && drawer && choices.length) {
 		const box = $("choices");
-		const current = [...box.querySelectorAll("button")]
-			.map((b) => b.textContent)
-			.join("|");
-		if (current !== choices.join("|")) {
+		const key = choices.map((c) => c.word).join("|");
+		if (box.dataset.key !== key) {
+			box.dataset.key = key;
 			box.replaceChildren(
-				...choices.map((w, i) => {
+				...choices.map((c, i) => {
 					const b = el("button", {
 						type: "button",
-						class: "btn btn-outline",
-						text: w,
+						class: "btn btn-outline choice",
 					});
+					b.append(
+						el("span", { class: "choice-word", text: c.word }),
+					);
+					if (c.level) {
+						const label = DIFFICULTY_LABEL[c.level];
+						const bonus = DIFFICULTY_MULTIPLIER[c.level];
+						b.append(
+							el("span", {
+								class: `level level-${c.level}`,
+								text:
+									bonus > 1
+										? `${label} · ×${bonus} points`
+										: label,
+							}),
+						);
+						// Without this, screen readers run the two spans together ("treeEasy").
+						b.setAttribute(
+							"aria-label",
+							bonus > 1
+								? `${c.word}, ${label}, ${bonus} times the points`
+								: `${c.word}, ${label}`,
+						);
+					}
 					b.addEventListener("click", () => {
 						conn.send({ type: "choose", index: i });
 						focusBoardWhenDrawing = true;
@@ -1052,7 +1095,7 @@ function tick() {
 	}
 	if (dialog.open)
 		$("choose-time").textContent =
-			`${left} seconds to choose. If you don't, a word is picked for you.`;
+			`${left} ${left === 1 ? "second" : "seconds"} to choose. If you don't, a word is picked for you.`;
 }
 
 // ---------- phone keyboard and viewport ----------
@@ -1066,7 +1109,10 @@ function updateViewport() {
 	if (currentScreen === "game") window.scrollTo(0, 0);
 }
 window.visualViewport?.addEventListener("resize", updateViewport);
-window.addEventListener("resize", updateViewport);
+window.addEventListener("resize", () => {
+	updateViewport();
+	fitWord();
+});
 window.addEventListener("orientationchange", () => {
 	fullHeight = 0;
 	setTimeout(updateViewport, 300);
