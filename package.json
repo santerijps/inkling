@@ -1,0 +1,19 @@
+{
+	"name": "inkling",
+	"version": "0.0.1",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"dev": "bun --hot server/index.ts",
+		"start": "bun server/index.ts",
+		"build": "bun build ./client/index.html --outdir=dist --minify --env='BUN_PUBLIC_*'",
+		"test": "bun test",
+		"typecheck": "bun check",
+		"fmt": "bun fmt",
+		"fmt:check": "bun fmt --check",
+		"ci": "bun fmt --check && bun check && bun test"
+	},
+	"devDependencies": {
+		"@types/bun": "latest"
+	}
+}

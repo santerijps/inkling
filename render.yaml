@@ -1,0 +1,15 @@
+# Render Blueprint: one free web service running the Bun game server.
+# Render sets PORT; the server reads it.
+services:
+    - type: web
+      name: inkling
+      runtime: docker
+      plan: free
+      dockerfilePath: ./Dockerfile
+      healthCheckPath: /health
+      autoDeploy: true
+      envVars:
+          # Optional: comma-separated list of sites allowed to open game connections,
+          # e.g. https://santerijps.github.io. Leave empty to allow any.
+          - key: ALLOWED_ORIGINS
+            sync: false

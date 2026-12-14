@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta
+			name="viewport"
+			content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+		/>
+		<meta name="theme-color" content="#F6F4EF" />
+		<meta
+			name="description"
+			content="A quick drawing and guessing game for friends. No sign-up."
+		/>
+		<title>Inkling</title>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;700&display=swap"
+		/>
+		<link rel="stylesheet" href="./styles.css" />
+	</head>
+	<body>
+		<a class="skip-link" href="#main">Skip to main content</a>
+
+		<div id="conn-banner" class="conn-banner" role="status" hidden></div>
+
+		<main id="main">
+			<!-- ================= HOME ================= -->
+			<section
+				id="screen-home"
+				class="screen home"
+				aria-labelledby="home-title"
+			>
+				<div class="home-brand">
+					<svg
+						class="logo"
+						width="72"
+						height="72"
+						viewBox="0 0 72 72"
+						aria-hidden="true"
+						fill="none"
+						stroke="#17171C"
+						stroke-width="3"
+						stroke-linecap="round"
+						stroke-linejoin="round"
+					>
+						<rect
+							x="4"
+							y="4"
+							width="64"
+							height="64"
+							rx="18"
+							fill="#FFC83D"
+							stroke="none"
+						/>
+						<path d="M18 46c6-10 10-14 14-8s8 6 12-2 8-8 10-4" />
+						<path d="M46 18l8 8-16 16-9 2 2-9z" fill="#FFFFFF" />
+					</svg>
+					<h1 id="home-title" tabindex="-1">Inkling</h1>
+					<p class="muted">Draw, guess, laugh. No sign-up.</p>
+				</div>
+
+				<form id="profile-form" class="card stack" novalidate>
+					<p id="invite-note" class="invite-note" hidden></p>
+					<div class="field">
+						<label for="name-input">Your name</label>
+						<input
+							id="name-input"
+							name="name"
+							autocomplete="nickname"
+							maxlength="20"
+							required
+							aria-describedby="name-error"
+						/>
+						<p id="name-error" class="field-error" hidden>
+							Enter a name so others know who you are.
+						</p>
+					</div>
+					<fieldset class="field">
+						<legend>Pick a colour</legend>
+						<div id="avatar-picker" class="avatar-picker"></div>
+					</fieldset>
+					<button
+						id="primary-action"
+						type="submit"
+						class="btn btn-primary btn-lg"
+					>
+						Create a room
+					</button>
+				</form>
+
+				<div id="join-section" class="join-section">
+					<div class="divider" aria-hidden="true">
+						<span>or join a friend</span>
+					</div>
+					<form id="join-form" class="field" novalidate>
+						<label for="code-input">Room code</label>
+						<div class="row">
+							<input
+								id="code-input"
+								class="code-input"
+								autocomplete="off"
+								autocapitalize="characters"
+								spellcheck="false"
+								maxlength="7"
+								placeholder="e.g. K7QM2"
+								aria-describedby="code-error"
+							/>
+							<button type="submit" class="btn btn-outline">
+								Join
+							</button>
+						</div>
+						<p id="code-error" class="field-error" hidden></p>
+					</form>
+					<p class="muted small center">
+						Got an invite link? Just open it and you'll land
+						straight in the room.
+					</p>
+				</div>
+			</section>
+
+			<!-- ================= LOBBY ================= -->
+			<section
+				id="screen-lobby"
+				class="screen lobby"
+				aria-labelledby="lobby-title"
+				hidden
+			>
+				<header class="bar">
+					<button
+						type="button"
+						class="btn-icon leave-btn"
+						aria-label="Leave room"
+					>
+						<svg
+							width="22"
+							height="22"
+							viewBox="0 0 24 24"
+							aria-hidden="true"
+							fill="none"
+							stroke="currentColor"
+							stroke-width="2"
+							stroke-linecap="round"
+							stroke-linejoin="round"
+						>
+							<path d="M15 5l-7 7 7 7" />
+						</svg>
+					</button>
+					<h1 id="lobby-title" tabindex="-1">Lobby</h1>
+					<span id="host-badge" class="badge" hidden
+						>You're the host</span
+					>
+				</header>
+
+				<div class="lobby-cols">
+					<div class="stack">
+						<div class="card stack-sm">
+							<div class="code-row">
+								<span class="muted label">Room code</span>
+								<span id="lobby-code" class="room-code"></span>
+							</div>
+							<div class="row">
+								<button
+									id="share-btn"
+									type="button"
+									class="btn btn-primary grow"
+								>
+									<svg
+										width="20"
+										height="20"
+										viewBox="0 0 24 24"
+										aria-hidden="true"
+										fill="none"
+										stroke="currentColor"
+										stroke-width="2"
+										stroke-linecap="round"
+										stroke-linejoin="round"
+									>
+										<path d="M12 3v12" />
+										<path d="M7 8l5-5 5 5" />
+										<path
+											d="M5 14v5a2 2 0 002 2h10a2 2 0 002-2v-5"
+										/>
+									</svg>
+									Share invite link
+								</button>
+								<button
+									id="copy-btn"
+									type="button"
+									class="btn btn-outline"
+								>
+									Copy
+								</button>
+							</div>
+							<p
+								id="copy-status"
+								class="muted small"
+								role="status"
+							></p>
+						</div>
+
+						<section
+							aria-labelledby="lobby-players-title"
+							class="stack-sm"
+						>
+							<h2 id="lobby-players-title" class="label">
+								Players
+							</h2>
+							<ul id="lobby-players" class="lobby-players"></ul>
+						</section>
+					</div>
+
+					<form
+						id="settings-form"
+						class="card stack-sm"
+						aria-labelledby="settings-title"
+					>
+						<h2 id="settings-title" class="label muted">
+							Game settings
+						</h2>
+						<p id="settings-note" class="muted small" hidden>
+							Only the host can change these.
+						</p>
+						<fieldset id="settings-fields" class="stack-sm plain">
+							<legend class="sr-only">Game settings</legend>
+							<div class="grid-2">
+								<div class="field">
+									<label for="rounds-select">Rounds</label>
+									<select id="rounds-select"></select>
+								</div>
+								<div class="field">
+									<label for="time-select">Draw time</label>
+									<select id="time-select"></select>
+								</div>
+							</div>
+							<div class="field">
+								<label for="list-select">Word list</label>
+								<select id="list-select"></select>
+							</div>
+							<div class="field">
+								<label for="custom-words"
+									>Your own words
+									<span class="muted normal"
+										>(comma separated)</span
+									></label
+								>
+								<textarea
+									id="custom-words"
+									rows="3"
+									placeholder="pineapple, lighthouse, Aunt Maria"
+									aria-describedby="custom-count"
+								></textarea>
+								<p id="custom-count" class="muted small"></p>
+							</div>
+							<div class="check-row">
+								<input id="only-custom" type="checkbox" />
+								<label for="only-custom"
+									>Use only my words</label
+								>
+							</div>
+						</fieldset>
+					</form>
+				</div>
+
+				<div class="lobby-footer">
+					<p
+						id="lobby-error"
+						class="field-error"
+						role="alert"
+						hidden
+					></p>
+					<button
+						id="start-btn"
+						type="button"
+						class="btn btn-dark btn-lg"
+					>
+						Start game
+					</button>
+					<p id="waiting-note" class="muted center" hidden>
+						Waiting for the host to start the game…
+					</p>
+				</div>
+			</section>
+
+			<!-- ================= GAME ================= -->
+			<section
+				id="screen-game"
+				class="screen game"
+				aria-labelledby="game-title"
+				hidden
+			>
+				<header class="game-top">
+					<span class="brand-sm" aria-hidden="true">Inkling</span>
+					<span id="round-label" class="muted round-label"></span>
+					<div class="word-box">
+						<span id="word-caption" class="word-caption"></span>
+						<h1 id="game-title" class="word" tabindex="-1"></h1>
+					</div>
+					<span
+						id="timer"
+						class="timer"
+						role="timer"
+						aria-live="off"
+					></span>
+					<div class="game-top-right">
+						<button
+							type="button"
+							class="btn-icon leave-btn"
+							aria-label="Leave game"
+						>
+							<svg
+								width="22"
+								height="22"
+								viewBox="0 0 24 24"
+								aria-hidden="true"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path
+									d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M16 17l5-5-5-5M21 12H9"
+								/>
+							</svg>
+						</button>
+					</div>
+				</header>
+
+				<div class="canvas-area">
+					<div id="canvas-wrap" class="canvas-wrap">
+						<canvas
+							id="board"
+							width="800"
+							height="600"
+							aria-describedby="canvas-help"
+						></canvas>
+						<canvas
+							id="cursor-layer"
+							width="800"
+							height="600"
+							aria-hidden="true"
+						></canvas>
+						<span
+							id="drawer-tag"
+							class="drawer-tag"
+							aria-hidden="true"
+							hidden
+						></span>
+						<div id="canvas-overlay" class="canvas-overlay" hidden>
+							<div
+								id="overlay-content"
+								class="overlay-content"
+							></div>
+						</div>
+					</div>
+					<p id="canvas-help" class="sr-only"></p>
+					<p id="pen-status" class="sr-only" aria-live="polite"></p>
+				</div>
+
+				<div id="tools" class="tools card" hidden>
+					<div
+						id="palette"
+						class="palette"
+						role="radiogroup"
+						aria-label="Colour"
+					></div>
+					<div class="tool-row">
+						<div
+							id="sizes"
+							class="seg"
+							role="radiogroup"
+							aria-label="Brush size"
+						></div>
+						<div
+							id="tool-kinds"
+							class="seg seg-plain"
+							role="radiogroup"
+							aria-label="Tool"
+						></div>
+						<div class="seg seg-plain">
+							<button
+								id="undo-btn"
+								type="button"
+								class="tool-btn"
+								aria-label="Undo"
+							>
+								<svg
+									width="22"
+									height="22"
+									viewBox="0 0 24 24"
+									aria-hidden="true"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path
+										d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"
+									/>
+								</svg>
+							</button>
+							<button
+								id="clear-btn"
+								type="button"
+								class="tool-btn"
+								aria-label="Clear canvas"
+							>
+								<svg
+									width="22"
+									height="22"
+									viewBox="0 0 24 24"
+									aria-hidden="true"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path
+										d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"
+									/>
+								</svg>
+							</button>
+						</div>
+					</div>
+					<button
+						id="skip-btn"
+						type="button"
+						class="btn btn-link small"
+					>
+						Skip my turn
+					</button>
+				</div>
+
+				<section class="players-panel" aria-labelledby="players-title">
+					<h2 id="players-title" class="label muted panel-title">
+						Players
+					</h2>
+					<ol id="game-players" class="game-players"></ol>
+				</section>
+
+				<section class="chat-panel" aria-labelledby="chat-title">
+					<h2 id="chat-title" class="label muted panel-title">
+						Chat and guesses
+					</h2>
+					<ul
+						id="chat-log"
+						class="chat-log"
+						role="log"
+						aria-labelledby="chat-title"
+						tabindex="0"
+					></ul>
+					<form id="guess-form" class="guess-form">
+						<label for="guess-input" class="sr-only"
+							>Your guess or message</label
+						>
+						<input
+							id="guess-input"
+							autocomplete="off"
+							autocapitalize="off"
+							spellcheck="false"
+							maxlength="100"
+							enterkeyhint="send"
+						/>
+						<button
+							type="submit"
+							class="btn btn-primary send-btn"
+							aria-label="Send"
+						>
+							<svg
+								width="22"
+								height="22"
+								viewBox="0 0 24 24"
+								aria-hidden="true"
+								fill="none"
+								stroke="currentColor"
+								stroke-width="2.2"
+								stroke-linecap="round"
+								stroke-linejoin="round"
+							>
+								<path d="M5 12h14M13 6l6 6-6 6" />
+							</svg>
+						</button>
+					</form>
+				</section>
+			</section>
+
+			<!-- ================= GAME OVER ================= -->
+			<section
+				id="screen-over"
+				class="screen over"
+				aria-labelledby="over-title"
+				hidden
+			>
+				<h1 id="over-title" tabindex="-1">Game over</h1>
+				<p id="winner-line" class="winner-line"></p>
+				<ol id="final-scores" class="final-scores"></ol>
+				<div class="stack-sm">
+					<button
+						id="again-btn"
+						type="button"
+						class="btn btn-dark btn-lg"
+					>
+						Back to lobby
+					</button>
+					<p id="again-note" class="muted center" hidden>
+						Waiting for the host to start a new game…
+					</p>
+					<button type="button" class="btn btn-outline leave-btn">
+						Leave room
+					</button>
+				</div>
+			</section>
+		</main>
+
+		<dialog
+			id="choose-dialog"
+			class="choose-dialog"
+			aria-labelledby="choose-title"
+			aria-describedby="choose-time"
+		>
+			<h2 id="choose-title">Your turn! Pick a word to draw</h2>
+			<p id="choose-time" class="muted"></p>
+			<div id="choices" class="choices"></div>
+			<button id="choose-skip" type="button" class="btn btn-link">
+				Skip my turn
+			</button>
+		</dialog>
+
+		<div
+			id="announcer"
+			class="sr-only"
+			aria-live="polite"
+			aria-atomic="true"
+		></div>
+		<div
+			id="alert"
+			class="sr-only"
+			aria-live="assertive"
+			aria-atomic="true"
+		></div>
+
+		<script type="module" src="./main.ts"></script>
+	</body>
+</html>
