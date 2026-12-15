@@ -122,7 +122,7 @@ export const server = Bun.serve<SocketData>({
 					});
 					return;
 				}
-				const p = room.addPlayer(msg.name, msg.color)!;
+				const p = room.addPlayer(msg.name, msg.avatar)!;
 				attach(ws, room, p.id, p.token);
 				return;
 			}
@@ -145,7 +145,7 @@ export const server = Bun.serve<SocketData>({
 						return;
 					}
 				}
-				const p = room.addPlayer(msg.name, msg.color);
+				const p = room.addPlayer(msg.name, msg.avatar);
 				if (!p) {
 					reply(ws, {
 						type: "error",

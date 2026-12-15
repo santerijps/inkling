@@ -82,6 +82,21 @@ describe("Room", () => {
 		expect(b.name).toBe("Sam 2");
 	});
 
+	test("each player gets a different animal", () => {
+		const a = room.addPlayer("Sam", 3)!;
+		const b = room.addPlayer("Noa", 3)!;
+		const c = room.addPlayer("Kim", 0)!;
+		expect(a.avatar).toBe(3);
+		expect(b.avatar).toBe(0); // 3 was taken: first free one
+		expect(c.avatar).toBe(1); // 0 was taken by now
+		for (let i = 0; i < 7; i++) room.addPlayer(`P${i}`, 3);
+		const all = [...room.players.values()].map((p) => p.avatar);
+		expect(new Set(all).size).toBe(10);
+		expect(
+			lastState(a.id)?.players.find((p) => p.id === b.id)?.avatar,
+		).toBe(0);
+	});
+
 	test("cannot start alone", () => {
 		const a = room.addPlayer("Sam", 0)!;
 		room.start(a.id);

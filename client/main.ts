@@ -1,5 +1,5 @@
 import {
-	AVATAR_COLORS,
+	AVATARS,
 	BRUSH_SIZES,
 	DIFFICULTY_LABEL,
 	DIFFICULTY_MULTIPLIER,
@@ -15,6 +15,7 @@ import {
 	isRoomCode,
 	parseCustomWords,
 } from "../shared/protocol";
+import { avatarIcon } from "./avatars";
 import { CanvasEngine, DrawInput, type Tool } from "./canvas";
 import { type ConnState, Connection } from "./net";
 
@@ -63,14 +64,14 @@ function icon(d: string, size = 22): SVGSVGElement {
 
 interface Profile {
 	name: string;
-	color: number;
+	avatar: number;
 }
 interface Session {
 	playerId: string;
 	token: string;
 }
 
-// The profile (name, colour) is remembered across visits; the room session only
+// The profile (name, animal) is remembered across visits; the room session only
 // per tab, so two tabs in one browser are two players, and a reload rejoins.
 const area = (key: string) =>
 	key.startsWith("inkling:session:") ? sessionStorage : localStorage;
@@ -102,9 +103,16 @@ const sessionKey = (room: string) => `inkling:session:${room}`;
 
 // ---------- app state ----------
 
-let profile: Profile = store.get<Profile>(PROFILE_KEY) ?? {
-	name: "",
-	color: Math.floor(Math.random() * AVATAR_COLORS.length),
+const randomAvatar = () => Math.floor(Math.random() * AVATARS.length);
+const savedProfile = store.get<Partial<Profile>>(PROFILE_KEY);
+let profile: Profile = {
+	name: typeof savedProfile?.name === "string" ? savedProfile.name : "",
+	// Profiles saved before animals had a colour instead: pick a fresh animal.
+	avatar:
+		typeof savedProfile?.avatar === "number" &&
+		savedProfile.avatar < AVATARS.length
+			? savedProfile.avatar
+			: randomAvatar(),
 };
 let intent: { kind: "create" } | { kind: "join"; roomId: string } | null = null;
 let roomId: string | null = null;
@@ -172,14 +180,18 @@ function announce(text: string, urgent = false) {
 function onOpen() {
 	everConnected = true;
 	if (intent?.kind === "create") {
-		conn.send({ type: "create", name: profile.name, color: profile.color });
+		conn.send({
+			type: "create",
+			name: profile.name,
+			avatar: profile.avatar,
+		});
 	} else if (intent?.kind === "join") {
 		const session = store.get<Session>(sessionKey(intent.roomId));
 		conn.send({
 			type: "join",
 			roomId: intent.roomId,
 			name: profile.name,
-			color: profile.color,
+			avatar: profile.avatar,
 			...(session ?? {}),
 		});
 	}
@@ -281,7 +293,7 @@ function onServerError(code: string | undefined, message: string) {
 
 function buildHome() {
 	const picker = $("avatar-picker");
-	AVATAR_COLORS.forEach((c, i) => {
+	AVATARS.forEach((a, i) => {
 		const id = `avatar-${i}`;
 		const radio = el("input", {
 			type: "radio",
@@ -289,23 +301,16 @@ function buildHome() {
 			id,
 			value: String(i),
 		});
-		radio.checked = i === profile.color;
+		radio.checked = i === profile.avatar;
 		radio.addEventListener("change", () => {
-			profile.color = i;
+			profile.avatar = i;
 			store.set(PROFILE_KEY, profile);
 		});
-		const face = document.createElementNS(SVG_NS, "svg");
-		face.setAttribute("width", "24");
-		face.setAttribute("height", "24");
-		face.setAttribute("viewBox", "0 0 24 24");
-		face.setAttribute("aria-hidden", "true");
-		face.innerHTML =
-			'<circle cx="8.5" cy="10" r="1.2" fill="#17171C"/><circle cx="15.5" cy="10" r="1.2" fill="#17171C"/><path d="M8 15c2 2 6 2 8 0" stroke="#17171C" stroke-width="2" stroke-linecap="round" fill="none"/>';
 		const label = el(
 			"label",
-			{ for: id, style: `background:${c.hex}` },
-			face,
-			el("span", { class: "sr-only", text: c.name }),
+			{ for: id },
+			el("span", { class: "avatar-ring" }, avatarIcon(i, 48)),
+			el("span", { class: "avatar-name", text: a.name }),
 		);
 		picker.append(el("div", { class: "avatar-option" }, radio, label));
 	});
@@ -525,11 +530,7 @@ function renderLobby(v: RoomView) {
 			return el(
 				"li",
 				{},
-				el("span", {
-					class: "dot",
-					style: `background:${AVATAR_COLORS[p.color]?.hex}`,
-					"aria-hidden": "true",
-				}),
+				avatarIcon(p.avatar, 28),
 				el("span", {
 					text: p.name + (tags.length ? ` (${tags.join(", ")})` : ""),
 				}),
@@ -874,10 +875,10 @@ function renderPlayers(v: RoomView) {
 				"li",
 				{
 					class: classes,
-					style: `--player:${AVATAR_COLORS[p.color]?.hex}`,
+					style: `--player:${AVATARS[p.avatar]?.color}`,
 				},
 				el("span", { class: "p-rank", text: String(i + 1) }),
-				el("span", { class: "p-dot", "aria-hidden": "true" }),
+				avatarIcon(p.avatar, 30),
 				el(
 					"span",
 					{ class: "p-body" },
@@ -1009,11 +1010,7 @@ function renderOver(v: RoomView) {
 				"li",
 				{},
 				el("span", { class: "rank", text: String(i + 1) }),
-				el("span", {
-					class: "dot",
-					style: `background:${AVATAR_COLORS[p.color]?.hex}`,
-					"aria-hidden": "true",
-				}),
+				avatarIcon(p.avatar, 32),
 				el("span", {
 					class: "name",
 					text: p.name + (p.id === me?.playerId ? " (you)" : ""),

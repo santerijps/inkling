@@ -1,5 +1,6 @@
 // One game room: players, turns, words, scoring and the drawing for the current turn.
 import {
+	AVATARS,
 	type ChatKind,
 	DEFAULT_SETTINGS,
 	DIFFICULTY_MULTIPLIER,
@@ -41,7 +42,7 @@ interface Player {
 	id: string;
 	token: string;
 	name: string;
-	color: number;
+	avatar: number;
 	score: number;
 	turnPoints: number;
 	connected: boolean;
@@ -80,13 +81,13 @@ export class Room {
 
 	// ---------- players ----------
 
-	addPlayer(name: string, color: number): Player | null {
+	addPlayer(name: string, avatar: number): Player | null {
 		if (this.players.size >= MAX_PLAYERS) return null;
 		const player: Player = {
 			id: crypto.randomUUID(),
 			token: crypto.randomUUID(),
 			name: this.uniqueName(name),
-			color,
+			avatar: this.freeAvatar(avatar),
 			score: 0,
 			turnPoints: 0,
 			connected: true,
@@ -536,7 +537,7 @@ export class Room {
 			players: [...this.players.values()].map((p) => ({
 				id: p.id,
 				name: p.name,
-				color: p.color,
+				avatar: p.avatar,
 				score: p.score,
 				turnPoints: p.turnPoints,
 				connected: p.connected,
@@ -604,6 +605,14 @@ export class Room {
 			const candidate = `${name.slice(0, 17)} ${n}`;
 			if (!taken.has(candidate)) return candidate;
 		}
+	}
+
+	/** The wanted animal if no one has it yet, otherwise the first free one. */
+	private freeAvatar(wanted: number): number {
+		const taken = new Set([...this.players.values()].map((p) => p.avatar));
+		if (!taken.has(wanted)) return wanted;
+		const free = AVATARS.findIndex((_, i) => !taken.has(i));
+		return free === -1 ? wanted : free;
 	}
 }
 

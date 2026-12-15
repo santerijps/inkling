@@ -28,9 +28,21 @@ describe("parseClientMessage", () => {
 	test("parses a join and tidies the name", () => {
 		expect(
 			parseClientMessage(
-				'{"type":"join","roomId":"K7QM2","name":"  Sam   B ","color":2}',
+				'{"type":"join","roomId":"K7QM2","name":"  Sam   B ","avatar":2}',
 			),
-		).toEqual({ type: "join", roomId: "K7QM2", name: "Sam B", color: 2 });
+		).toEqual({ type: "join", roomId: "K7QM2", name: "Sam B", avatar: 2 });
+	});
+
+	test("accepts any of the 10 animals, and `color` from older pages", () => {
+		expect(
+			parseClientMessage('{"type":"create","name":"Sam","avatar":9}'),
+		).toEqual({ type: "create", name: "Sam", avatar: 9 });
+		expect(
+			parseClientMessage('{"type":"create","name":"Sam","color":4}'),
+		).toEqual({ type: "create", name: "Sam", avatar: 4 });
+		expect(
+			parseClientMessage('{"type":"create","name":"Sam","avatar":10}'),
+		).toBeNull();
 	});
 
 	test("rejects junk", () => {

@@ -9,14 +9,21 @@ export const CHAT_MAX = 100;
 export const WORD_MAX = 32;
 export const CUSTOM_WORDS_MAX = 300;
 
-export const AVATAR_COLORS = [
-	{ hex: "#FFC83D", name: "Yellow" },
-	{ hex: "#7CC4FF", name: "Sky" },
-	{ hex: "#FF8A8A", name: "Coral" },
-	{ hex: "#8EE0A8", name: "Mint" },
-	{ hex: "#C7A8FF", name: "Lilac" },
-	{ hex: "#FFB37A", name: "Peach" },
+/** Animal avatars, one per possible player. The color is the face's background and the player's color. */
+export const AVATARS = [
+	{ id: "lion", name: "Lion", color: "#FFE08A" },
+	{ id: "giraffe", name: "Giraffe", color: "#A8D8FF" },
+	{ id: "fox", name: "Fox", color: "#C7A8FF" },
+	{ id: "monkey", name: "Monkey", color: "#8EE0A8" },
+	{ id: "gorilla", name: "Gorilla", color: "#FFB3A6" },
+	{ id: "panda", name: "Panda", color: "#9FE1CB" },
+	{ id: "cat", name: "Cat", color: "#FFC2E0" },
+	{ id: "dog", name: "Dog", color: "#FFD3A8" },
+	{ id: "mouse", name: "Mouse", color: "#CFE89A" },
+	{ id: "hippo", name: "Hippo", color: "#BFD0FF" },
 ] as const;
+
+export type AvatarId = (typeof AVATARS)[number]["id"];
 
 export const PALETTE = [
 	{ hex: "#17171C", name: "Black" },
@@ -87,7 +94,8 @@ export const DRAW_TIME_OPTIONS = [30, 45, 60, 80, 100, 120, 150, 180, 240];
 export interface PlayerView {
 	id: string;
 	name: string;
-	color: number;
+	/** Index into AVATARS. */
+	avatar: number;
 	score: number;
 	turnPoints: number;
 	connected: boolean;
@@ -121,12 +129,12 @@ export type DrawOp =
 	| { t: "clear" };
 
 export type ClientMessage =
-	| { type: "create"; name: string; color: number }
+	| { type: "create"; name: string; avatar: number }
 	| {
 			type: "join";
 			roomId: string;
 			name: string;
-			color: number;
+			avatar: number;
 			playerId?: string;
 			token?: string;
 	  }
@@ -209,6 +217,12 @@ export function applyOpToList(ops: DrawOp[], op: DrawOp): DrawOp[] {
 
 const isInt = (v: unknown, min: number, max: number): v is number =>
 	typeof v === "number" && Number.isInteger(v) && v >= min && v <= max;
+
+/** The avatar index; pages from before animals sent it as `color`. */
+function avatarOf(msg: Record<string, unknown>): number | null {
+	const v = msg.avatar ?? msg.color;
+	return isInt(v, 0, AVATARS.length - 1) ? v : null;
+}
 
 const clamp = (v: number, min: number, max: number) =>
 	Math.min(max, Math.max(min, v));
@@ -293,24 +307,25 @@ export function parseClientMessage(raw: string): ClientMessage | null {
 	switch (msg.type) {
 		case "create": {
 			const name = cleanName(msg.name);
-			if (!name || !isInt(msg.color, 0, AVATAR_COLORS.length - 1))
-				return null;
-			return { type: "create", name, color: msg.color };
+			const avatar = avatarOf(msg);
+			if (!name || avatar === null) return null;
+			return { type: "create", name, avatar };
 		}
 		case "join": {
 			const name = cleanName(msg.name);
+			const avatar = avatarOf(msg);
 			if (
 				!name ||
 				typeof msg.roomId !== "string" ||
 				!isRoomCode(msg.roomId) ||
-				!isInt(msg.color, 0, AVATAR_COLORS.length - 1)
+				avatar === null
 			)
 				return null;
 			const out: ClientMessage = {
 				type: "join",
 				roomId: msg.roomId,
 				name,
-				color: msg.color,
+				avatar,
 			};
 			if (
 				typeof msg.playerId === "string" &&
