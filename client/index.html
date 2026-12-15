@@ -173,6 +173,10 @@
 					<span id="host-badge" class="badge" hidden
 						>You're the host</span
 					>
+					<button type="button" class="btn-icon mute-btn">
+						<span class="mute-icon"></span>
+						<span class="mute-label sr-only">Mute sounds</span>
+					</button>
 				</header>
 
 				<div class="lobby-cols">
@@ -333,11 +337,15 @@
 						role="timer"
 						aria-live="off"
 					></span>
+					<!-- On phones, mute and leave sit in a menu; on wide screens, side by side. -->
 					<div class="game-top-right">
 						<button
+							id="menu-btn"
 							type="button"
-							class="btn-icon leave-btn"
-							aria-label="Leave game"
+							class="btn-icon menu-btn"
+							aria-label="Game menu"
+							aria-expanded="false"
+							aria-controls="game-menu"
 						>
 							<svg
 								width="22"
@@ -346,15 +354,38 @@
 								aria-hidden="true"
 								fill="none"
 								stroke="currentColor"
-								stroke-width="2"
+								stroke-width="3.2"
 								stroke-linecap="round"
-								stroke-linejoin="round"
 							>
-								<path
-									d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M16 17l5-5-5-5M21 12H9"
-								/>
+								<path d="M12 5h.01M12 12h.01M12 19h.01" />
 							</svg>
 						</button>
+						<div id="game-menu" class="game-menu">
+							<button type="button" class="menu-item mute-btn">
+								<span class="mute-icon"></span>
+								<span class="mute-label item-label"
+									>Mute sounds</span
+								>
+							</button>
+							<button type="button" class="menu-item leave-btn">
+								<svg
+									width="22"
+									height="22"
+									viewBox="0 0 24 24"
+									aria-hidden="true"
+									fill="none"
+									stroke="currentColor"
+									stroke-width="2"
+									stroke-linecap="round"
+									stroke-linejoin="round"
+								>
+									<path
+										d="M9 4H5a1 1 0 00-1 1v14a1 1 0 001 1h4M16 17l5-5-5-5M21 12H9"
+									/>
+								</svg>
+								<span class="item-label">Leave game</span>
+							</button>
+						</div>
 					</div>
 				</header>
 

@@ -18,6 +18,7 @@ import {
 import { avatarIcon } from "./avatars";
 import { CanvasEngine, DrawInput, type Tool } from "./canvas";
 import { type ConnState, Connection } from "./net";
+import { isMuted, play, setMuted, unlockAudio } from "./sound";
 
 const APP_NAME = "Inkling";
 
@@ -124,6 +125,7 @@ let currentScreen = "";
 let everConnected = false;
 let focusBoardWhenDrawing = false;
 let announcedTimes = new Set<number>();
+let tickedSeconds = new Set<number>();
 let lastHint: string | null = null;
 
 const toolState = { tool: "brush" as Tool, color: 0, size: 1 };
@@ -249,8 +251,10 @@ function onMessage(msg: ServerMessage) {
 				prev.drawerId !== view.drawerId
 			) {
 				announcedTimes = new Set();
+				tickedSeconds = new Set();
 				input.reset();
 			}
+			playStateSounds(prev, view);
 			render(prev);
 			break;
 		}
@@ -266,11 +270,41 @@ function onMessage(msg: ServerMessage) {
 			break;
 		case "chat":
 			addChat(msg.kind, msg.text, msg.name);
+			// Guesses get their own sounds from the state; your own messages stay quiet.
+			if (
+				(msg.kind === "message" || msg.kind === "guessed") &&
+				msg.name !== playerName(me?.playerId ?? null)
+			)
+				play("blip");
 			break;
 		case "error":
 			onServerError(msg.code, msg.message);
 			break;
 	}
+}
+
+/** Sounds for what changed between two states: guesses, and turns starting and ending. */
+function playStateSounds(prev: RoomView | null, next: RoomView) {
+	// The first state after joining or reconnecting describes the past: stay quiet.
+	if (!prev || prev.id !== next.id) return;
+	let delay = 0;
+	if (next.phase === "drawing" || next.phase === "turnEnd") {
+		const newlyGuessed = next.players.filter(
+			(p) =>
+				p.guessed &&
+				prev.players.some((q) => q.id === p.id && !q.guessed),
+		);
+		if (newlyGuessed.some((p) => p.id === me?.playerId)) {
+			play("correct");
+			delay = 0.45;
+		} else if (newlyGuessed.length) {
+			play("otherGuessed");
+			delay = 0.45;
+		}
+	}
+	if (prev.phase === next.phase) return;
+	if (next.phase === "drawing") play("turnStart", delay);
+	else if (next.phase === "turnEnd") play("turnEnd", delay);
 }
 
 function onServerError(code: string | undefined, message: string) {
@@ -722,6 +756,64 @@ function buildGame() {
 	);
 }
 
+const SPEAKER = "M11 5L6 9H3v6h3l5 4z";
+const SOUND_ON = `${SPEAKER}M15.5 8.5a5 5 0 010 7M18.5 5.5a9 9 0 010 13`;
+const SOUND_OFF = `${SPEAKER}M16 9l6 6M22 9l-6 6`;
+
+/**
+ * Every mute button shows the same setting, which is saved for next time.
+ * Its label says what a tap does ("Mute sounds" or "Unmute sounds").
+ */
+function buildMute() {
+	const buttons = document.querySelectorAll<HTMLButtonElement>(".mute-btn");
+	const show = () => {
+		for (const b of buttons) {
+			b.querySelector(".mute-icon")!.replaceChildren(
+				icon(isMuted() ? SOUND_OFF : SOUND_ON),
+			);
+			b.querySelector(".mute-label")!.textContent = isMuted()
+				? "Unmute sounds"
+				: "Mute sounds";
+		}
+	};
+	for (const b of buttons)
+		b.addEventListener("click", () => {
+			setMuted(!isMuted());
+			show();
+			announce(isMuted() ? "Sounds off." : "Sounds on.");
+		});
+	show();
+}
+
+/** The game header's menu on phones. On wide screens its items show inline instead. */
+const menuBtn = $<HTMLButtonElement>("menu-btn");
+const gameMenu = $("game-menu");
+
+function setMenuOpen(open: boolean, refocus = false) {
+	gameMenu.classList.toggle("open", open);
+	menuBtn.setAttribute("aria-expanded", String(open));
+	if (open) gameMenu.querySelector<HTMLButtonElement>("button")?.focus();
+	else if (refocus) menuBtn.focus();
+}
+
+function buildMenu() {
+	menuBtn.addEventListener("click", () =>
+		setMenuOpen(!gameMenu.classList.contains("open")),
+	);
+	// A choice closes the menu (leaving asks first, in its own handler).
+	gameMenu.addEventListener("click", (e) => {
+		if ((e.target as Element).closest("button")) setMenuOpen(false, true);
+	});
+	menuBtn.parentElement!.addEventListener("keydown", (e) => {
+		if (e.key === "Escape" && gameMenu.classList.contains("open"))
+			setMenuOpen(false, true);
+	});
+	document.addEventListener("pointerdown", (e) => {
+		const t = e.target as Node;
+		if (!gameMenu.contains(t) && !menuBtn.contains(t)) setMenuOpen(false);
+	});
+}
+
 let toolButtons: HTMLButtonElement[] = [];
 function selectTool(t: Tool) {
 	const i = (Object.keys(TOOL_ICONS) as Tool[]).indexOf(t);
@@ -788,8 +880,6 @@ function renderWord(v: RoomView) {
 		caption.textContent = "";
 		title.textContent = "";
 	}
-	if (v.level && caption.textContent)
-		caption.textContent += ` · ${DIFFICULTY_LABEL[v.level]}`;
 	lastHint = v.hint;
 	fitWord();
 }
@@ -799,9 +889,21 @@ function fitWord() {
 	const title = $("game-title");
 	title.style.fontSize = "";
 	title.style.overflowWrap = "";
+	title.style.whiteSpace = "nowrap";
 	if (!title.textContent) return;
 	const overflows = () => title.scrollWidth > title.clientWidth + 1;
-	let size = parseFloat(getComputedStyle(title).fontSize);
+	const full = parseFloat(getComputedStyle(title).fontSize);
+	// First try to keep the header on one line, shrinking a little if needed.
+	let size = full;
+	while (overflows() && size > 15) {
+		size -= 1;
+		title.style.fontSize = `${size}px`;
+	}
+	if (!overflows()) return;
+	// Still too long: wrap between words, shrinking only a word too long for a line.
+	title.style.whiteSpace = "";
+	title.style.fontSize = "";
+	size = full;
 	while (overflows() && size > 12) {
 		size -= 1;
 		title.style.fontSize = `${size}px`;
@@ -903,7 +1005,18 @@ function renderGame(v: RoomView) {
 		"is-drawer",
 		drawer && (v.phase === "choosing" || v.phase === "drawing"),
 	);
-	$("round-label").textContent = `Round ${v.round} of ${v.settings.rounds}`;
+	// Phones show the short form; screen readers always get the long one.
+	$("round-label").replaceChildren(
+		el("span", {
+			class: "round-long",
+			text: `Round ${v.round} of ${v.settings.rounds}`,
+		}),
+		el("span", {
+			class: "round-short",
+			"aria-hidden": "true",
+			text: `${v.round}/${v.settings.rounds}`,
+		}),
+	);
 	renderWord(v);
 	renderOverlay(v);
 	renderPlayers(v);
@@ -1039,6 +1152,7 @@ function showScreen(name: keyof typeof screens) {
 	for (const [k, s] of Object.entries(screens)) s.hidden = k !== name;
 	document.title = TITLES[name]!;
 	if (name !== "game" && dialog.open) dialog.close();
+	setMenuOpen(false);
 	if (!first)
 		screens[name]
 			.querySelector<HTMLElement>("h1")
@@ -1089,6 +1203,10 @@ function tick() {
 				announce(`${mark} seconds left.`);
 			}
 		}
+		if (left >= 1 && left <= 5 && !tickedSeconds.has(left)) {
+			tickedSeconds.add(left);
+			play("tick", 0, left === 1);
+		}
 	}
 	if (dialog.open)
 		$("choose-time").textContent =
@@ -1129,6 +1247,9 @@ window.addEventListener("hashchange", () => {
 buildHome();
 buildLobby();
 buildGame();
+buildMute();
+buildMenu();
+unlockAudio();
 updateViewport();
 render(null);
 setInterval(tick, 250);
