@@ -62,14 +62,25 @@
 					<p class="muted">Draw, guess, laugh. No sign-up.</p>
 				</div>
 
-				<form id="profile-form" class="card stack" novalidate>
+				<form
+					id="profile-form"
+					class="card stack"
+					autocomplete="off"
+					novalidate
+				>
 					<p id="invite-note" class="invite-note" hidden></p>
 					<div class="field">
 						<label for="name-input">Your name</label>
+						<!-- No browser or password-manager suggestions on any of the game's text fields. -->
 						<input
 							id="name-input"
-							name="name"
-							autocomplete="nickname"
+							autocomplete="off"
+							autocorrect="off"
+							spellcheck="false"
+							data-1p-ignore
+							data-lpignore="true"
+							data-bwignore
+							data-form-type="other"
 							maxlength="20"
 							required
 							aria-describedby="name-error"
@@ -95,15 +106,25 @@
 					<div class="divider" aria-hidden="true">
 						<span>or join a friend</span>
 					</div>
-					<form id="join-form" class="field" novalidate>
+					<form
+						id="join-form"
+						class="field"
+						autocomplete="off"
+						novalidate
+					>
 						<label for="code-input">Room code</label>
 						<div class="row">
 							<input
 								id="code-input"
 								class="code-input"
 								autocomplete="off"
+								autocorrect="off"
 								autocapitalize="characters"
 								spellcheck="false"
+								data-1p-ignore
+								data-lpignore="true"
+								data-bwignore
+								data-form-type="other"
 								maxlength="7"
 								placeholder="e.g. K7QM2"
 								aria-describedby="code-error"
@@ -215,6 +236,7 @@
 					<form
 						id="settings-form"
 						class="card stack-sm"
+						autocomplete="off"
 						aria-labelledby="settings-title"
 					>
 						<h2 id="settings-title" class="label muted">
@@ -248,6 +270,13 @@
 								>
 								<textarea
 									id="custom-words"
+									autocomplete="off"
+									autocorrect="off"
+									spellcheck="false"
+									data-1p-ignore
+									data-lpignore="true"
+									data-bwignore
+									data-form-type="other"
 									rows="3"
 									placeholder="pineapple, lighthouse, Aunt Maria"
 									aria-describedby="custom-count"
@@ -454,15 +483,20 @@
 						aria-labelledby="chat-title"
 						tabindex="0"
 					></ul>
-					<form id="guess-form" class="guess-form">
+					<form id="guess-form" class="guess-form" autocomplete="off">
 						<label for="guess-input" class="sr-only"
 							>Your guess or message</label
 						>
 						<input
 							id="guess-input"
 							autocomplete="off"
+							autocorrect="off"
 							autocapitalize="off"
 							spellcheck="false"
+							data-1p-ignore
+							data-lpignore="true"
+							data-bwignore
+							data-form-type="other"
 							maxlength="100"
 							enterkeyhint="send"
 						/>
