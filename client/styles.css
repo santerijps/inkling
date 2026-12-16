@@ -399,6 +399,30 @@ input[aria-invalid="true"] {
 	flex-direction: column;
 	gap: 20px;
 }
+.home-footer {
+	display: flex;
+	justify-content: center;
+	padding-top: 8px;
+}
+.home-footer a {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	min-height: 44px;
+	padding: 0 8px;
+	border-radius: 8px;
+	color: var(--ink);
+	font-size: 14px;
+	font-weight: 600;
+	text-decoration: none;
+}
+.home-footer a:hover {
+	text-decoration: underline;
+}
+.home-footer a:focus-visible {
+	outline: none;
+	box-shadow: var(--focus);
+}
 .code-input {
 	flex: 1;
 	min-width: 0;
