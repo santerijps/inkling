@@ -413,11 +413,21 @@ function inviteCode(): string | null {
 	return isRoomCode(code) ? code : null;
 }
 
+/**
+ * True when this tab is already in that room (a reload), so it rejoins straight away.
+ * A new invite always stops at the home screen first, to pick a name and an animal.
+ */
+function isRejoin(code: string): boolean {
+	return !!profile.name && !!store.get<Session>(sessionKey(code));
+}
+
 function renderHome() {
 	const code = inviteCode();
 	const note = $("invite-note");
 	note.hidden = !code;
-	note.textContent = code ? `You're joining room ${code}.` : "";
+	note.textContent = code
+		? `You're joining room ${code}. Pick your name and animal first.`
+		: "";
 	$("primary-action").textContent = code
 		? `Join room ${code}`
 		: "Create a room";
@@ -1240,7 +1250,7 @@ window.addEventListener("hashchange", () => {
 	if (!code || code === roomId) return;
 	if (roomId) leave();
 	history.replaceState(null, "", `#${code}`);
-	if (profile.name) want({ kind: "join", roomId: code });
+	if (isRejoin(code)) want({ kind: "join", roomId: code });
 	else render(null);
 });
 
@@ -1256,4 +1266,5 @@ setInterval(tick, 250);
 
 const initialCode = inviteCode();
 conn.start(); // Connect early so a sleeping server starts waking up.
-if (initialCode && profile.name) want({ kind: "join", roomId: initialCode });
+if (initialCode && isRejoin(initialCode))
+	want({ kind: "join", roomId: initialCode });
