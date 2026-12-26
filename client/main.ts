@@ -1149,7 +1149,8 @@ function renderOver(v: RoomView) {
 // ---------- screens ----------
 
 const TITLES: Record<string, string> = {
-	home: APP_NAME,
+	// The title in index.html, which search engines show.
+	home: document.title,
 	lobby: `Lobby · ${APP_NAME}`,
 	game: `Playing · ${APP_NAME}`,
 	over: `Game over · ${APP_NAME}`,

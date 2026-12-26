@@ -6,7 +6,7 @@
 	"scripts": {
 		"dev": "bun --hot server/index.ts",
 		"start": "bun server/index.ts",
-		"build": "bun build ./client/index.html --outdir=dist --minify --env='BUN_PUBLIC_*'",
+		"build": "bun build ./client/index.html --outdir=dist --minify --env='BUN_PUBLIC_*' && cp public/* dist/",
 		"test": "bun test",
 		"typecheck": "bun check",
 		"fmt": "bun fmt",

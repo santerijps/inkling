@@ -1,0 +1,14 @@
+# Inkling
+
+> A quick online drawing and guessing game for friends. Create a room, share the link and play on any phone or computer. Free, with no sign-up.
+
+One player draws a word and everyone else races to guess it.
+
+- Create a room, share the link and play in the browser on a phone or computer.
+- The drawer picks from an easy, a medium and a hard word. Harder words score more.
+- Free, with no sign-up.
+
+## Links
+
+- [Open Inkling](https://santerijps.github.io/inkling/)
+- [Source code and documentation](https://github.com/santerijps/inkling)

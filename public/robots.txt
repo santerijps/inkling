@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://santerijps.github.io/inkling/sitemap.xml

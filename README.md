@@ -51,3 +51,10 @@ The Render service also serves the game itself, so its URL is playable on its ow
 - Focus moves to the heading when the screen changes; the word choice is a modal dialog.
 - Colours meet 4.5:1 for text and 3:1 for controls; targets are at least 38×44 px; layouts reflow down to 320 px wide and respect reduced motion and forced colours.
 - Game timers are real-time game events (an allowed exception); the host can set up to 240 seconds to draw.
+
+## Search engines and AI assistants
+
+`client/index.html` holds the title, description, structured data and a summary for visitors without JavaScript.
+`public/` holds `robots.txt`, `sitemap.xml` and `llms.txt`, which the build copies into `dist/`. Update them
+when what the app does changes. Crawlers read `robots.txt` only at the root of a domain, so on
+`santerijps.github.io/<project>/` it has no effect.
